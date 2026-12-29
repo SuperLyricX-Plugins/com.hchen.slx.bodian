@@ -2,19 +2,23 @@
   "schemaVersion": 1,
   "id": "com.hchen.slx.bodian",
   "name": "波点音乐 (Bodian)",
-  "version": "1.0.1",
-  "versionCode": 101,
+  "version": "1.1.0",
+  "versionCode": 110,
   "apiVersion": 1,
   "minHostVersionCode": 100,
   "author": "HChenX",
-  "description": "通过 Hook 波点音乐本地歌词缓存提供逐字/译文歌词，并完整演示 SuperLyricX HYBRID 插件 API。",
+  "description": "通过 Hook 波点音乐本地歌词缓存提供逐字/译文歌词，并完整演示 SuperLyricX APP_HOOK 插件 API。",
   "homepage": "https://github.com/SuperLyricX-Plugins/com.hchen.slx.bodian",
   "license": "MIT",
-  "kind": "HYBRID",
+  "kind": "APP_HOOK",
   "targetPackages": ["cn.wenyu.bodian"],
   "entries": {
-    "appHook": "com.hchen.slx.bodian.BodianAppHookPlugin",
-    "resolver": "com.hchen.slx.bodian.BodianResolverPlugin"
+    "appHook": "com.hchen.slx.bodian.BodianAppHookPlugin"
+  },
+  "appHookPolicy": {
+    "holdOnTrackSwitch": true,
+    "holdTimeoutMs": 3000,
+    "timeoutPolicy": "FALLBACK_TO_CORE"
   },
   "permissions": [
     "HOOK_TARGET_APP",

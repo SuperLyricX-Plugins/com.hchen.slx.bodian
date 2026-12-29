@@ -74,19 +74,26 @@ class BodianAppHookPlugin : AppHookPlugin {
 
         val runnerClass = locateRunnerClass(context, rules)
         if (runnerClass == null) {
+            context.bridge.setAutoHoldPolicy(context.packageName, enabled = false)
             context.logger.w("Could not locate ${rules.anchorString}; falling back to SuperLyricX core")
             return
         }
 
         val targetConstructor = findLyricRunnerConstructor(runnerClass)
         if (targetConstructor == null) {
+            context.bridge.setAutoHoldPolicy(context.packageName, enabled = false)
             context.logger.w("No matching (Object, *, String) constructor on ${runnerClass.name}")
             return
         }
 
+        // Sync dynamic auto-hold policy with user settings so SuperLyricX holds core online
+        // search on track switch natively without needing a companion RESOLVER class.
+        syncAutoHoldPolicy(context)
+
         targetConstructor.isAccessible = true
         hook(targetConstructor) {
             after {
+                syncAutoHoldPolicy(context)
                 if (!BodianSettings.isLocalHookEnabled(context.config)) {
                     return@after
                 }
@@ -110,6 +117,18 @@ class BodianAppHookPlugin : AppHookPlugin {
         }
 
         context.logger.i("Hooked ${runnerClass.name} constructor (${targetConstructor.parameterTypes.size} args)")
+    }
+
+    private fun syncAutoHoldPolicy(context: AppHookContext) {
+        val enabled = BodianSettings.isLocalHookEnabled(context.config)
+        val timeoutMs = BodianSettings.holdTimeoutMs(context.config)
+        val policy = BodianSettings.noLyricBehavior(context.config).toTimeoutPolicy()
+        context.bridge.setAutoHoldPolicy(
+            packageName = context.packageName,
+            enabled = enabled,
+            timeoutMs = timeoutMs,
+            timeoutPolicy = policy,
+        )
     }
 
     private fun locateRunnerClass(context: AppHookContext, rules: BodianRules): Class<*>? {

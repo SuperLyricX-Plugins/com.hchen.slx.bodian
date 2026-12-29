@@ -8,33 +8,15 @@
 
 package com.hchen.slx.bodian
 
-import com.hchen.superlyricx.plugin.api.CoreEngineFacade
-import com.hchen.superlyricx.plugin.api.CoreFetchQuery
-import com.hchen.superlyricx.plugin.api.CoreFetchResult
-import com.hchen.superlyricx.plugin.api.LyricFormatHint
 import com.hchen.superlyricx.plugin.api.PluginConfig
-import com.hchen.superlyricx.plugin.api.PluginDexKitProvider
-import com.hchen.superlyricx.plugin.api.PluginHttpClient
-import com.hchen.superlyricx.plugin.api.PluginHttpRequest
-import com.hchen.superlyricx.plugin.api.PluginHttpResponse
-import com.hchen.superlyricx.plugin.api.PluginLogger
-import com.hchen.superlyricx.plugin.api.PluginLyricDoc
-import com.hchen.superlyricx.plugin.api.PluginLyricParser
-import com.hchen.superlyricx.plugin.api.ResolveResult
-import com.hchen.superlyricx.plugin.api.ResolverPluginContext
-import com.hchen.superlyricx.plugin.api.SubmitOptions
 import com.hchen.superlyricx.plugin.api.TimeoutPolicy
-import com.hchen.superlyricx.plugin.api.TrackResolveContext
-import com.hchen.superlyricx.plugin.api.TrackSnapshot
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.luckypray.dexkit.DexKitBridge
 import java.io.ByteArrayInputStream
-import java.io.InputStream
 
 class BodianPluginTest {
 
@@ -107,48 +89,21 @@ class BodianPluginTest {
     }
 
     @Test
-    fun resolverHoldsWhenHookEnabledAndCleansTitleWhenHookDisabled() {
+    fun settingsClampingAndTimeoutPolicyMapping() {
         val config = FakePluginConfig()
-        val resolver = BodianResolverPlugin()
-        resolver.onLoad(FakeResolverContext(config))
+        assertTrue(BodianSettings.isLocalHookEnabled(config))
+        assertEquals(3_000L, BodianSettings.holdTimeoutMs(config))
+        assertEquals(TimeoutPolicy.FALLBACK_TO_CORE, BodianSettings.noLyricBehavior(config).toTimeoutPolicy())
 
-        // Default: local hook enabled -> Hold(3000ms, FALLBACK_TO_CORE)
-        val holdRes = resolver.resolve(
-            FakeResolveContext(
-                track = TrackSnapshot(packageName = "cn.wenyu.bodian", title = "七里香 (Live)", artist = "周杰伦"),
-                config = config,
-            ),
-        )
-        assertTrue(holdRes is ResolveResult.Hold)
-        holdRes as ResolveResult.Hold
-        assertEquals(3_000L, holdRes.timeoutMs)
-        assertEquals(TimeoutPolicy.FALLBACK_TO_CORE, holdRes.timeoutPolicy)
-
-        // Hook disabled -> Proceed with cleaned TrackOverride
         config.putBoolean(BodianSettings.KEY_ENABLE_LOCAL_HOOK, false)
-        val proceedRes = resolver.resolve(
-            FakeResolveContext(
-                track = TrackSnapshot(packageName = "cn.wenyu.bodian", title = "七里香 (Live)", artist = "周杰伦"),
-                config = config,
-            ),
-        )
-        assertTrue(proceedRes is ResolveResult.Proceed)
-        proceedRes as ResolveResult.Proceed
-        assertEquals("七里香", proceedRes.overrideTrack?.title)
+        config.putInt(BodianSettings.KEY_HOOK_HOLD_TIMEOUT_MS, 999_999)
+        config.putString(BodianSettings.KEY_NO_LYRIC_BEHAVIOR, NoLyricBehavior.STAY_SILENT.wireValue)
+        config.putInt(BodianSettings.KEY_MANUAL_OFFSET_MS, -99_999)
 
-        // Hook disabled + blank title + pure_music policy -> ExplicitNoLyrics
-        config.putString(BodianSettings.KEY_NO_LYRIC_BEHAVIOR, NoLyricBehavior.PURE_MUSIC.wireValue)
-        config.putString(BodianSettings.KEY_PURE_MUSIC_PLACEHOLDER, "纯音乐演示")
-        val pureRes = resolver.resolve(
-            FakeResolveContext(
-                track = TrackSnapshot(packageName = "cn.wenyu.bodian", title = ""),
-                config = config,
-            ),
-        )
-        assertTrue(pureRes is ResolveResult.ExplicitNoLyrics)
-        assertEquals("纯音乐演示", (pureRes as ResolveResult.ExplicitNoLyrics).placeholderText)
-
-        resolver.onUnload()
+        assertFalse(BodianSettings.isLocalHookEnabled(config))
+        assertEquals(10_000L, BodianSettings.holdTimeoutMs(config))
+        assertEquals(TimeoutPolicy.STAY_SILENT, BodianSettings.noLyricBehavior(config).toTimeoutPolicy())
+        assertEquals(-5_000L, BodianSettings.manualOffsetMs(config))
     }
 
     private class FakePluginConfig : PluginConfig {
@@ -161,63 +116,5 @@ class BodianPluginTest {
         override fun putInt(key: String, value: Int) { map[key] = value }
         override fun putLong(key: String, value: Long) { map[key] = value }
         override fun putString(key: String, value: String) { map[key] = value }
-    }
-
-    private object NoOpLogger : PluginLogger {
-        override fun d(message: String) = Unit
-        override fun i(message: String) = Unit
-        override fun w(message: String, throwable: Throwable?) = Unit
-        override fun e(message: String, throwable: Throwable?) = Unit
-    }
-
-    private object NoOpHttp : PluginHttpClient {
-        override fun execute(request: PluginHttpRequest) = PluginHttpResponse(200, emptyMap(), ByteArray(0))
-    }
-
-    private object NoOpParser : PluginLyricParser {
-        override fun parse(rawText: String, format: LyricFormatHint, title: String, artist: String, album: String, durationMs: Long, lyricId: String?) = null
-        override fun parseBytes(rawBytes: ByteArray, format: LyricFormatHint, title: String, artist: String, album: String, durationMs: Long, lyricId: String?) = null
-        override fun mergeTranslation(primary: PluginLyricDoc, translation: PluginLyricDoc) = primary
-    }
-
-    private object NoOpCore : CoreEngineFacade {
-        override fun currentTrack(): TrackSnapshot? = null
-        override fun fetchOnlineLyrics(query: CoreFetchQuery) = CoreFetchResult.NoLyrics
-        override fun submitLyric(packageName: String, doc: PluginLyricDoc, options: SubmitOptions) = true
-        override fun submitRawLyric(packageName: String, rawText: String, format: LyricFormatHint, meta: TrackSnapshot, options: SubmitOptions) = true
-        override fun submitPureMusic(packageName: String, title: String, artist: String, durationMs: Long, placeholderText: String?) = true
-        override fun submitOffset(packageName: String, offsetMs: Long) = Unit
-        override fun withdrawLyric(packageName: String) = Unit
-    }
-
-    private object NoOpDexKit : PluginDexKitProvider {
-        override fun isAvailable() = false
-        override fun open(apkPath: String): DexKitBridge = error("unused in unit test")
-        override fun cacheFor(packageName: String, versionCode: Long) = error("unused in unit test")
-    }
-
-    private class FakeResolverContext(
-        override val config: PluginConfig,
-    ) : ResolverPluginContext {
-        override val pluginId = "com.hchen.slx.bodian"
-        override val hostVersionCode = 100
-        override val http = NoOpHttp
-        override val parser = NoOpParser
-        override val dexKit = NoOpDexKit
-        override val logger = NoOpLogger
-        override val core = NoOpCore
-        override fun openAsset(path: String): InputStream? = null
-    }
-
-    private class FakeResolveContext(
-        override val track: TrackSnapshot,
-        override val config: PluginConfig,
-    ) : TrackResolveContext {
-        override val trackEpoch = 1L
-        override val isCancelled = false
-        override val core = NoOpCore
-        override val http = NoOpHttp
-        override val parser = NoOpParser
-        override val logger = NoOpLogger
     }
 }
