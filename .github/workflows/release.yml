@@ -18,11 +18,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
-      - name: Build .slxp plugin package
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ]; then
+            SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+            if [ -x "${SDKMANAGER}" ]; then
+              yes | "${SDKMANAGER}" --licenses >/dev/null 2>&1 || true
+            fi
+          fi
+      - name: Test & Build .slxp plugin package
         run: |
           chmod +x gradlew
-          ./gradlew packageSlxp --no-daemon
+          ./gradlew checkLicenseHeaders test packageSlxp --no-daemon --stacktrace
       - name: Upload Release Assets
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
