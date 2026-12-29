@@ -1,36 +1,34 @@
-# SuperLyricX Plugin Template
+# 波点音乐 SuperLyricX 官方参考插件 (`com.hchen.slx.bodian`)
 
-Official `.slxp` plugin development template for [SuperLyricX](https://github.com/HChenX/SuperLyricX).
+基于 [SuperLyricX Plugin API](https://github.com/HChenX/SuperLyricX) 与 [SuperLyricX-Plugin-Template](https://github.com/HChenX/SuperLyricX-Plugin-Template) 构建的**官方参考示例插件**，面向波点音乐（`cn.wenyu.bodian`）。
 
-## Core Principles
+通过 Hook 波点音乐本地歌词缓存入口 `LyricsRunner4Flutter` 直接读取宿主下载好的逐字 LRCX / LRC 歌词文件，同时完整示范了 `HYBRID`（`AppHookPlugin` + `LyricResolverPlugin`）架构下 `plugin-api` 的全部核心能力，供第三方插件开发者参考。
 
-- **Unified HookTool 4.0 Toolchain**: Write hooks directly using `HookTool 4.0` DSL (`hook(...) { method(...) { before/after } }`, `Reflect.*`, `HookFactory`) — **no DexKit wrapper required** for unobfuscated classes! Use `context.dexKit` ONLY when locating obfuscated descriptors, then still hook via HookTool 4.0.
-- **Explicit Scope Declaration**: Every plugin (both `APP_HOOK`/`HYBRID` and `RESOLVER`) **must** declare non-empty `targetPackages` in `slxp-plugin-manifest.json`.
-  - For `APP_HOOK`/`HYBRID`: list concrete music app packages; SuperLyricX proactively prompts the user and uses libxposed 102 `requestScope` on install/enable, and automatically calls `removeScope` (reference-counted) on disable/uninstall.
-  - For `RESOLVER`: list concrete packages or `["*"]`; SuperLyricX checks conflicts without requesting LSPosed hook scopes.
-- **Organic Engine Interaction & Single Publisher**: Plugins never publish directly to `SuperLyricApi` v3/v4. Plugins submit lyrics (`submitLyric`/`submitRawLyric`), hold tracks (`holdTrack`), borrow core online lookup (`fetchOnlineLyrics`), opt into core offset calibration, or delegate back to core (`Proceed`/`releaseToCore`), while SuperLyricX arbitrates and remains the sole publisher.
-- **Zero-PR Organization Publishing**: Submit a one-time onboarding issue at [SuperLyricX-Plugins/submission](https://github.com/SuperLyricX-Plugins/submission) to receive your dedicated repository `SuperLyricX-Plugins/<plugin-id>` with `maintain` permissions. Every GitHub Release containing a `.slxp` asset is indexed automatically!
+## 架构与 API 演示清单
 
-## Quick Start
+| 能力模块 | 实现位置 | 说明 |
+|---|---|---|
+| **插件清单与图标** | `slxp-plugin-manifest.json` / `icon.png` | `HYBRID` 类型、显式作用域 `cn.wenyu.bodian`、最小权限集、192×192 PNG 图标 |
+| **全部 4 类声明式设置** | `slxp-plugin-manifest.json` / `BodianConfig.kt` | 完整演示 `BOOLEAN`、`INT`（带 `min`/`max`）、`SELECT`（带 `options`）、`STRING` |
+| **静态资产读取** | `src/main/assets/bodian-rules.json` | 通过 `context.openAsset("bodian-rules.json")` 读取插件内置规则 |
+| **懒加载 DexKit + 版本缓存** | `BodianAppHookPlugin.kt` | 使用 `context.dexKit.cacheFor(...)` 与 `context.dexKit.open(...)` 定位混淆类 `LyricsRunner4Flutter` |
+| **HookTool 4.0 DSL** | `BodianAppHookPlugin.kt` | 使用 `hook(targetConstructor) { after { ... } }` 与 `Reflect` 截取本地缓存文件路径与曲目信息 |
+| **自定义格式解析 + 宿主解析器** | `BodianLrcxParser.kt` / `BodianAppHookPlugin.kt` | 逐字解码波点/酷我 `[kuwo:...]` LRCX 产出 `PluginLyricDoc` / `PluginLyricWord`；非 LRCX 回退至 `context.parser.parse` / `bridge.submitRawLyric` |
+| **核心引擎有机协同** | `BodianAppHookPlugin.kt` / `BodianResolverPlugin.kt` | 演示 `ResolveResult.Hold` / `Proceed(TrackOverride)` / `ExplicitNoLyrics` 以及 `bridge.holdTrack` / `submitLyric` / `submitRawLyric` / `submitPureMusic` / `submitOffset` / `releaseToCore` / `withdrawLyric` / `fetchOnlineLyrics` + `mergeTranslation` |
 
-1. Request your org repository via [SuperLyricX-Plugins/submission](https://github.com/SuperLyricX-Plugins/submission) (or click **Use this template** for local experiments).
-2. Edit `slxp-plugin-manifest.json` (`id` must match your org repo name, e.g., `com.example.slx.applemusic`, and declare non-empty `targetPackages`).
-3. Implement `AppHookPlugin` (with HookTool 4.0 DSL) and/or `LyricResolverPlugin` under `src/main/kotlin/`.
-4. Build your `.slxp` package:
+## 本地构建与验证
 
 ```bash
-./gradlew packageSlxp
+# 运行单元测试 + SPDX 版权头检查 + 编译打包 .slxp 归档
+./gradlew test checkLicenseHeaders packageSlxp
 ```
 
-The output `.slxp` archive and `.sha256` checksum are written to `build/outputs/slxp/`.
+产物位于 `build/outputs/slxp/`：
+- `com.hchen.slx.bodian-v1.0.0.slxp`
+- `com.hchen.slx.bodian-v1.0.0.slxp.sha256`
 
-5. Test locally in SuperLyricX via **Plugins -> Top-right `+` (Import `.slxp`)**.
-6. Push a Git tag (e.g. `git tag v1.0.0 && git push --tags`) to publish your GitHub Release — `SuperLyricX-Plugins/submission` automatically validates and updates `index.json`!
+在 SuperLyricX 中点击 **插件 -> 右上角 `+`（导入本地 `.slxp`）** 即可安装测试；如需上架社区商店，推送至 `SuperLyricX-Plugins/com.hchen.slx.bodian` 并打标签 `git tag v1.0.0 && git push --tags` 即可自动发布并被商店索引。
 
-## License & Automatic Copyright Headers
+## License
 
-- This template repository is licensed under the **[MIT License](./LICENSE)**.
-- Plugins created from this template are free to use any open-source license you prefer (MIT, Apache-2.0, GPL-3.0, etc.) — update `LICENSE` and `defaultTemplateLicenseHeader` in `build.gradle.kts` accordingly.
-- Automatic copyright header tasks are built in:
-  - `./gradlew applyLicenseHeaders` — inserts or updates the SPDX copyright header across all `.kt`/`.java` files under `src/`.
-  - `./gradlew checkLicenseHeaders` — verifies all source files carry the expected header (also runs as part of `./gradlew check`).
+[MIT License](./LICENSE)

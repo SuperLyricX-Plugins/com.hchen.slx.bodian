@@ -11,7 +11,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.slx.sample"
+    namespace = "com.hchen.slx.bodian"
     compileSdk = 36
 
     defaultConfig {
@@ -21,6 +21,13 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -37,9 +44,14 @@ dependencies {
     compileOnly("io.github.libxposed:api:102.0.0")
     compileOnly("org.luckypray:dexkit:2.3.1")
 
-    // Add pure-JVM libraries to BOTH `implementation` and `slxpBundle` if you want them packed into classes.dex:
-    // implementation("...")
-    // slxpBundle("...")
+    // Unit testing dependencies (test-only, never bundled into .slxp)
+    testImplementation("com.github.HChenX.SuperLyricX:plugin-api:1.0.0")
+    testImplementation("org.luckypray:dexkit:2.3.1")
+    testImplementation("io.github.libxposed:api:102.0.0")
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.json:json:20250517")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 abstract class PackageSlxpTask : DefaultTask() {
@@ -263,7 +275,7 @@ abstract class PluginLicenseHeaderTask : DefaultTask() {
     }
 }
 
-private val defaultTemplateLicenseHeader = """
+private val defaultPluginLicenseHeader = """
 /*
  * Copyright (c) 2026 HChenX
  *
@@ -281,7 +293,7 @@ val applyLicenseHeadersTask = tasks.register<PluginLicenseHeaderTask>("applyLice
     group = "formatting"
     description = "Automatically adds or updates SPDX copyright headers on plugin Java/Kotlin sources."
     sourceFiles.from(pluginSourceFiles)
-    headerText.set(defaultTemplateLicenseHeader)
+    headerText.set(defaultPluginLicenseHeader)
     checkOnly.set(false)
 }
 
@@ -290,7 +302,7 @@ val checkLicenseHeadersTask = tasks.register<PluginLicenseHeaderTask>("checkLice
     description = "Verifies that plugin Java/Kotlin sources carry the expected SPDX copyright header."
     mustRunAfter(applyLicenseHeadersTask)
     sourceFiles.from(pluginSourceFiles)
-    headerText.set(defaultTemplateLicenseHeader)
+    headerText.set(defaultPluginLicenseHeader)
     checkOnly.set(true)
 }
 

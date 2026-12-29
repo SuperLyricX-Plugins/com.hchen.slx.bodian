@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "targetPackage": "cn.wenyu.bodian",
+  "anchorString": "LyricsRunner4Flutter",
+  "dexCacheKey": "bodian_lyrics_runner_class_v1",
+  "maxLocalFileBytes": 2097152,
+  "titleNoiseSuffixes": [
+    "(Live)",
+    "（Live）",
+    "[Live]",
+    " - Live"
+  ]
+}

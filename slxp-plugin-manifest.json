@@ -1,49 +1,86 @@
 {
   "schemaVersion": 1,
-  "id": "com.example.slx.sample",
-  "name": "Sample SuperLyricX Plugin",
+  "id": "com.hchen.slx.bodian",
+  "name": "波点音乐 (Bodian)",
   "version": "1.0.0",
   "versionCode": 100,
   "apiVersion": 1,
   "minHostVersionCode": 100,
-  "author": "YourName",
-  "description": "Template demonstrating organic Resolver & AppHook interaction with SuperLyricX.",
-  "homepage": "https://github.com/HChenX/SuperLyricX-Plugin-Template",
-  "license": "GPL-3.0",
+  "author": "HChenX",
+  "description": "通过 Hook 波点音乐本地歌词缓存提供逐字/译文歌词，并完整演示 SuperLyricX HYBRID 插件 API。",
+  "homepage": "https://github.com/SuperLyricX-Plugins/com.hchen.slx.bodian",
+  "license": "MIT",
   "kind": "HYBRID",
-  "targetPackages": ["com.apple.android.music"],
+  "targetPackages": ["cn.wenyu.bodian"],
   "entries": {
-    "appHook": "com.example.slx.sample.SampleAppHookPlugin",
-    "resolver": "com.example.slx.sample.SampleResolverPlugin"
+    "appHook": "com.hchen.slx.bodian.BodianAppHookPlugin",
+    "resolver": "com.hchen.slx.bodian.BodianResolverPlugin"
   },
   "permissions": [
     "HOOK_TARGET_APP",
     "SUBMIT_LYRIC",
     "CORE_ONLINE_FETCH",
-    "NETWORK",
-    "DEXKIT"
+    "DEXKIT",
+    "READ_LOCAL_FILES"
   ],
   "settingsSchema": [
     {
-      "key": "fallback_to_core",
+      "key": "enable_local_hook",
       "type": "BOOLEAN",
-      "title": "Fallback to SuperLyricX core on miss",
-      "summary": "Let SuperLyricX online search & audio recognition run when this plugin finds no lyrics",
+      "title": "启用波点本地缓存 Hook",
+      "summary": "在波点音乐进程中拦截 LyricsRunner4Flutter 构造参数以读取本地逐字 LRCX 缓存",
       "default": true
+    },
+    {
+      "key": "hook_hold_timeout_ms",
+      "type": "INT",
+      "title": "Hook 等待超时 (ms)",
+      "summary": "切歌时挂起核心在线搜索并等待本地缓存歌词的最长时间（500~10000 ms）",
+      "default": 3000,
+      "min": 500,
+      "max": 10000
+    },
+    {
+      "key": "no_lyric_behavior",
+      "type": "SELECT",
+      "title": "无本地歌词处理策略",
+      "summary": "当波点明确返回空路径或等待超时时的行为选择",
+      "default": "fallback_to_core",
+      "options": [
+        "fallback_to_core",
+        "pure_music",
+        "stay_silent"
+      ]
     },
     {
       "key": "merge_core_translation",
       "type": "BOOLEAN",
-      "title": "Merge translation from core online fetcher",
-      "summary": "Invoke SuperLyricX's built-in online fetcher to attach translations",
+      "title": "自动补全核心在线译文",
+      "summary": "本地歌词缺少译文时调用核心 fetchOnlineLyrics 与 mergeTranslation 合并译文",
       "default": false
     },
     {
       "key": "enable_core_calibration",
       "type": "BOOLEAN",
-      "title": "Enable core offset calibration",
-      "summary": "Run SuperLyricX audio/bluetooth offset calibration on top of plugin lyrics",
+      "title": "启用核心时间偏移校准",
+      "summary": "在本地缓存歌词基础上允许 SuperLyricX 运行音频/蓝牙偏移校准",
       "default": false
+    },
+    {
+      "key": "manual_offset_ms",
+      "type": "INT",
+      "title": "手动歌词偏移 (ms)",
+      "summary": "正值提前、负值延后（-5000~5000 ms）",
+      "default": 0,
+      "min": -5000,
+      "max": 5000
+    },
+    {
+      "key": "pure_music_placeholder",
+      "type": "STRING",
+      "title": "纯音乐占位文本",
+      "summary": "当策略为 pure_music 时显示的纯音乐提示文本",
+      "default": "纯音乐，请欣赏"
     }
   ]
 }
