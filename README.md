@@ -24,10 +24,10 @@
 ```
 
 产物位于 `build/outputs/slxp/`：
-- `com.hchen.slx.bodian-v1.0.0.slxp`
-- `com.hchen.slx.bodian-v1.0.0.slxp.sha256`
+- `com.hchen.slx.bodian-v<version>.slxp`
+- `com.hchen.slx.bodian-v<version>.slxp.sha256`
 
-在 SuperLyricX 中点击 **插件 -> 右上角 `+`（导入本地 `.slxp`）** 即可安装测试；如需上架社区商店，推送至 `SuperLyricX-Plugins/com.hchen.slx.bodian` 并打标签 `git tag v1.0.0 && git push --tags` 即可自动发布并被商店索引。
+在 SuperLyricX 中点击 **插件 -> 右上角 `+`（导入本地 `.slxp`）** 即可安装测试；如需上架或更新社区商店，在 `CHANGELOG.md` 中补充当前版本日志后推送至 `SuperLyricX-Plugins/com.hchen.slx.bodian` 并打标签（如 `git tag v1.1.0 && git push --tags`）即可自动发布并被商店索引。
 
 ## License
 
